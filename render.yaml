@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: money-flow-api
+    runtime: docker
+    dockerfilePath: ./apps/api/MoneyFlow.Api/Dockerfile
+    dockerContext: ./apps/api/MoneyFlow.Api
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__MoneyFlow
+        sync: false
+      - key: AllowedOrigins
+        sync: false

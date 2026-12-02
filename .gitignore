@@ -1,0 +1,16 @@
+.next/
+node_modules/
+.dotnet-cli/
+dist/
+build/
+bin/
+obj/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+coverage/
+*.user
+*.suo
+*.log
+.env*
+!.env.example
