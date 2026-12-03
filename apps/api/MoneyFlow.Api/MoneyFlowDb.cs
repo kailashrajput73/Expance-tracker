@@ -82,7 +82,24 @@ public sealed class MoneyFlowDb(DbContextOptions<MoneyFlowDb> options) : DbConte
     {
         var query = CashTaken.AsNoTracking().AsQueryable();
         if (cycleId is long id) query = query.Where(x => x.CycleId == id);
-        return await query.Select(x => new CashTakenSnapshot(x.Id, x.Date, x.Amount, x.Spends.Sum(s => (decimal?)s.Amount) ?? 0, x.Amount - (x.Spends.Sum(s => (decimal?)s.Amount) ?? 0))).OrderByDescending(x => x.Date).ToListAsync();
+        var entries = await query
+            .OrderByDescending(x => x.Date)
+            .Select(x => new { x.Id, x.Date, x.Amount })
+            .ToListAsync();
+        if (entries.Count == 0) return [];
+
+        var ids = entries.Select(x => x.Id).ToList();
+        var spentByCashTakenId = await Spends
+            .Where(x => x.CashTakenId != null && ids.Contains(x.CashTakenId))
+            .GroupBy(x => x.CashTakenId!)
+            .Select(group => new { Id = group.Key, Spent = group.Sum(spend => spend.Amount) })
+            .ToDictionaryAsync(x => x.Id, x => x.Spent);
+
+        return entries.Select(entry =>
+        {
+            var spent = spentByCashTakenId.GetValueOrDefault(entry.Id);
+            return new CashTakenSnapshot(entry.Id, entry.Date, entry.Amount, spent, entry.Amount - spent);
+        }).ToList();
     }
 
     public async Task<IResult> AddCycleEntryAsync(EntryInput input, Func<Cycle, DateOnly, decimal, GiveAway> create)
